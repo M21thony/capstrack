@@ -228,8 +228,9 @@ class TableListRedesignTest extends TestCase
         $this->actingAs($this->admin(), 'expert')
             ->get(route('admin.experts'))
             ->assertOk()
-            ->assertSee('class="tk-cov-row"', false)
-            ->assertSee('title="BSIT-3B">3B<', false)
+            // The uncovered sections, a line per program: BSIT 1, with 3B in its title.
+            ->assertSee('1 section needs a CaPSA/TSA')
+            ->assertSee('<span title="BSIT-3B"><b>BSIT</b> 1</span>', false)
             ->assertSee('Assign sections')
             ->assertSee('>Sections handled</th>', false)
             ->assertDontSee('expert sets</span></th>', false);

@@ -534,7 +534,7 @@ dl.xh-rows{margin:0;display:flex;flex-direction:column}
 .xh-ex-status.is-part{color:var(--xh-amber)}
 .xh-ex-status.is-done{color:var(--xh-green)}
 /* The questions scroll in their own box so the Send bar never leaves the screen. */
-.xh-ex-body{padding:14px 16px;max-height:max(300px,calc(100vh - 345px));overflow:auto}
+.xh-ex-body{padding:14px 16px;max-height:max(300px,calc(100vh - 345px));max-height:max(300px,calc(100dvh - 345px));overflow:auto}
 .xh-ex-body .xh-ev-anon{margin-bottom:12px}
 .xh-ex-grid{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;border:1px solid var(--border);border-radius:12px;overflow:hidden;font-size:13.5px}
 .xh-ex-grid thead th{background:#18191f;color:#fff;padding:10px 8px;font-size:13px;font-weight:700;text-align:center;line-height:1.25}

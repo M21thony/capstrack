@@ -146,7 +146,8 @@ class UnsubmitTest extends TestCase
 
         $html = $this->actingAs($this->student, 'web')->get(route('student.documents'))->assertOk()->getContent();
 
-        $this->assertSame(1, substr_count($html, '>Unsubmit</button>'));
+        // One button, on the paper still waiting; it names the version it takes back.
+        $this->assertSame(1, preg_match_all('/>Unsubmit v\d+<\/button>/', $html));
         $this->assertStringContainsString(route('student.submission.unsubmit', $open->file_id), $html);
         // It asks first in the site's own dialog: an inline onsubmit is blocked by the page's security rules.
         $this->assertStringNotContainsString('onsubmit=', $html);

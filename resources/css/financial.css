@@ -397,7 +397,7 @@
 #fx-capsa .ct-drawer .ct-dialog-body{flex:1;background:#f5f6f8}
 #fx-capsa .ct-drawer-status{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-size:12px;color:var(--ct-muted)}
 #fx-capsa .ct-receipt{display:block;width:100%;padding:0;border:1px solid var(--ct-line);border-radius:8px;background:#fff;overflow:hidden;cursor:zoom-in}
-#fx-capsa .ct-receipt img{display:block;width:100%;max-height:46vh;object-fit:contain}
+#fx-capsa .ct-receipt img{display:block;width:100%;max-height:46vh;max-height:46dvh;object-fit:contain}
 #fx-capsa .ct-or-warn{margin-top:12px;padding:10px 12px;border:1px solid #f0d28a;border-radius:7px;background:#fff8e6;color:#6b4e00;font-size:12.5px}
 #fx-capsa .ct-details{display:grid;grid-template-columns:120px 1fr;gap:10px 18px;margin:16px 0 0;font-size:12.5px}
 #fx-capsa .ct-details dt{color:var(--ct-muted)}

@@ -859,7 +859,7 @@
   .cov .cell-detail{display:block;color:#657186;font-size:11px;margin-top:4px}
   .cov .empty{padding:30px;text-align:center;color:#657186}
   .cov .panel-foot{padding:10px 17px;border-top:1px solid var(--border,#dfe3eb);display:flex;justify-content:flex-end;align-items:center;background:#fcfcfd}
-  #cov-dialog{margin:auto;width:min(780px,calc(100vw - 24px));max-height:calc(100vh - 40px);border:0;border-radius:12px;padding:0;box-shadow:0 20px 50px #0003}
+  #cov-dialog{margin:auto;width:min(780px,calc(100vw - 24px));max-height:calc(100vh - 40px);max-height:calc(100dvh - 40px);border:0;border-radius:12px;padding:0;box-shadow:0 20px 50px #0003}
   #cov-dialog[open]{display:flex;flex-direction:column}
   #cov-dialog::backdrop{background:#0f172a66}
   #cov-dialog .dialog-head{display:flex;align-items:center;justify-content:space-between;padding:15px 18px;border-bottom:1px solid #e5e9f0}
