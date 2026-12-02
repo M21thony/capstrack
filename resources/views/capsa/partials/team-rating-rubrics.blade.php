@@ -13,7 +13,7 @@
 @endphp
 <style nonce="{{ Vite::cspNonce() }}">
   dialog.rb-tr .cm-box{max-width:1180px}
-  .rb-tr .mk-scroll{overflow:auto;border:1px solid var(--border);border-radius:10px;max-height:min(58vh,560px)}
+  .rb-tr .mk-scroll{overflow:auto;border:1px solid var(--border);border-radius:10px;max-height:min(58vh,560px);max-height:min(58dvh,560px)}
   .rb-tr .mk-t td{white-space:normal;vertical-align:top;font-size:12.5px;line-height:1.45}
   .rb-tr .mk-foot{display:flex;justify-content:flex-end;gap:8px}
   .trb-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
@@ -27,7 +27,7 @@
   .trb-acts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
   .trb-acts .mk-btn{min-height:34px;padding:0 12px;font-size:12.5px}
   .trb-acts .mk-btn.danger{color:var(--red,#dc2626)}
-  .trb-edit{display:grid;gap:14px;max-height:min(60vh,600px);overflow:auto;padding-right:4px}
+  .trb-edit{display:grid;gap:14px;max-height:min(60vh,600px);max-height:min(60dvh,600px);overflow:auto;padding-right:4px}
   .trb-crit{border:1px solid var(--border);border-radius:10px;padding:12px;display:grid;gap:10px;background:#fff}
   .trb-crit-h{display:grid;grid-template-columns:28px minmax(0,2fr) minmax(0,1fr) auto;gap:8px;align-items:end}
   .trb-crit-h .n{width:28px;height:28px;border-radius:50%;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;margin-bottom:5px}

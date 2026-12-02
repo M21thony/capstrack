@@ -64,13 +64,34 @@
           @if ($secondaryRole)
             {{ $roleLabel($secondaryRole) }}
           @else
-            <form method="POST" action="{{ route('team.role.update') }}" onsubmit="return confirm('Set this as your secondary role? It stays for the semester.')" style="display:flex;gap:6px;flex-wrap:wrap">
+            {{-- Asked first in the site's own window (partials/app-dialog): an inline
+                 onsubmit is blocked by the page's security rules, so it never asked. --}}
+            <form method="POST" action="{{ route('team.role.update') }}" id="secondary-role-form" style="display:flex;gap:6px;flex-wrap:wrap">
               @csrf
               @method('PUT')
               @foreach ($secondaryChoices as $choice)
                 <button type="submit" name="secondary_role_id" value="{{ $choice->s_role_id }}" class="btn btn-secondary btn-sm">{{ $roleLabel($choice->s_role_name) }}</button>
               @endforeach
             </form>
+            @include('partials.app-dialog')
+            <script nonce="{{ Vite::cspNonce() }}">
+            document.getElementById('secondary-role-form').addEventListener('submit', async function (e) {
+              if (this.dataset.sure) { return; }
+              e.preventDefault();
+              var form = this, picked = e.submitter;
+              var yes = await window.confirmSheet({
+                title: 'Set ' + picked.textContent.trim() + ' as your secondary role?',
+                body: 'It stays for the semester.',
+                confirmLabel: 'Set role',
+              });
+              if (!yes) { return; }
+              var value = document.createElement('input');
+              value.type = 'hidden'; value.name = picked.name; value.value = picked.value;
+              form.appendChild(value);
+              form.dataset.sure = '1';
+              form.submit();
+            });
+            </script>
           @endif
         </dd>
       </div>

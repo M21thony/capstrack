@@ -130,8 +130,9 @@ class NoTeamScreenTest extends TestCase
     {
         $html = $this->page($this->classmate('4th · B'));
 
-        $this->assertStringContainsString('Capstone 2 has started', $html);
-        $this->assertStringNotContainsString('data-nt-build', $html);
+        $this->assertStringContainsString('Capstone 2 has started, so teams keep the members they finished Capstone 1 with.', $html);
+        // The button itself; the Page Guide's steps name [data-nt-build] too.
+        $this->assertDoesNotMatchRegularExpression('/<button[^>]*data-nt-build/', $html);
     }
 
     public function test_with_creating_closed_build_a_team_is_locked_and_posting_for_a_team_still_works(): void

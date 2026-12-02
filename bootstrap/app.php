@@ -50,6 +50,16 @@ return Application::configure(basePath: dirname(__DIR__))
             StartSession::class,
         ]);
 
+        // The server's HTTPS is done by a proxy in front of this container
+        // (README), which talks to it over plain HTTP. Trusting the proxy's
+        // X-Forwarded-* headers is what tells the app the visitor is on
+        // https://: without it every address it wrote - the Google sign-in's
+        // among them - began http://, and the browser refused to call it from
+        // an https:// page ("CapsTrack could not be reached").
+        // TRUSTED_PROXIES narrows it to the proxy's own addresses, comma-separated.
+        $proxies = (string) env('TRUSTED_PROXIES', '*');
+        $middleware->trustProxies(at: $proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
+
         // On every response: web pages, the API, files and the health check.
         $middleware->append(SecurityHeaders::class);
 

@@ -805,7 +805,12 @@ const ACT = {
     return `Draft panel saved for ${done} ${done === 1 ? 'team' : 'teams'}. Finalize it when it is set.` + (skipped.length ? ` Skipped ${skipped.map(s => `${s.team_name} (${s.reason})`).join('; ')}` : '');
   }),
   'assign-final': async el => {
-    if (!confirm('Finalize this panel? It cannot be changed after this. It sits every defense through Final Oral.')) return;
+    const sure = await window.confirmSheet({
+      title: 'Finalize this panel?',
+      body: 'It cannot be changed after this. It sits every defense through Final Oral.',
+      confirmLabel: 'Finalize',
+    });
+    if (!sure) return;
     el.disabled = true;
     try {
       const saved = await api('POST', URLS.bulk, { team_ids: [...A.teams], chair_expert_id: A.seats.chair, member1_expert_id: A.seats.m1, member2_expert_id: A.seats.m2 });

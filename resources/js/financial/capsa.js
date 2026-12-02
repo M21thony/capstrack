@@ -173,9 +173,10 @@ async function verifyOne(m) {
 /* ---------------- CSV ---------------- */
 // Quoted, with a ' before anything a spreadsheet would run as a formula.
 const cell = v => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`; return `"${s.replace(/"/g, '""')}"`; };
+const HEADINGS = ['Student', 'Team', 'Section', 'Fee', 'Amount due', 'Uploaded', 'Status', 'OR number'];
+const rowsOf = pairs => pairs.filter(([f]) => f).map(([f, m]) => { const r = rec(f.id, m), t = TEAM_OF[m]; return [NAME[m], t?.name, t?.section, feeLabel(f), f.amount, r?.at, LABEL[st(f.id, m)], r?.or]; });
 function download(pairs, prefix, allSections = !state.section) {
-  const lines = [['Student', 'Team', 'Section', 'Fee', 'Amount due', 'Uploaded', 'Status', 'OR number'],
-    ...pairs.filter(([f]) => f).map(([f, m]) => { const r = rec(f.id, m), t = TEAM_OF[m]; return [NAME[m], t?.name, t?.section, feeLabel(f), f.amount, r?.at, LABEL[st(f.id, m)], r?.or]; })];
+  const lines = [HEADINGS, ...rowsOf(pairs)];
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['﻿' + lines.map(l => l.map(cell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
   a.download = `${prefix}-${allSections ? 'all-sections' : state.section.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.csv`;
@@ -201,7 +202,14 @@ $('#ct-clear').addEventListener('click', () => {
   reset();
 });
 $('#c-rows').addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) openDrawer(+b.dataset.open); });
-$('#ct-export').addEventListener('click', () => download(feePairs(shownIds()), 'capstrack-financial-records'));
+// Export: the students shown, as a PDF on the letterhead first, with Download PDF and Download Excel there.
+$('#ct-export').addEventListener('click', () => {
+  const pairs = feePairs(shownIds());
+  if (!window.txPreview) { download(pairs, 'capstrack-financial-records'); return; }
+  const fee = feeOf(state.fee);
+  const scope = [fee ? feeLabel(fee) : null, state.section || 'All sections', `${pairs.length} ${pairs.length === 1 ? 'student' : 'students'}`].filter(Boolean).join(' · ');
+  window.txPreview('Financial Records', scope, HEADINGS, rowsOf(pairs).map(row => row.map(v => String(v ?? ''))));
+});
 
 // The drawer.
 const drawer = $('#ct-drawer');

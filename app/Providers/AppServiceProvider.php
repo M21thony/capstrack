@@ -17,6 +17,7 @@ use App\Support\LeaveDecisionDetails;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
@@ -58,6 +59,14 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Schema::defaultStringLength(191);
+
+        // A site served on https:// writes every address as https://, even
+        // when the proxy in front of it does not say the visit came in on
+        // HTTPS. An http:// address on an https:// page is refused by the
+        // browser, and the Google sign-in could not start.
+        if (str_starts_with((string) config('app.url'), 'https://')) {
+            URL::forceScheme('https');
+        }
 
         // The pages these scripts draw - everything below the header comes
         // from them - are held off the screen until the script has run, so

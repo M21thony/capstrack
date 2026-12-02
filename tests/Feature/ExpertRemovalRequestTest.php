@@ -234,7 +234,8 @@ class ExpertRemovalRequestTest extends TestCase
             ->assertOk()
             ->assertSee('Change asked')
             ->assertSee('Take back request')
-            ->assertDontSee('Request a change');
+            // The button itself; the Page Guide's text names it too.
+            ->assertDontSee('data-xh="change"', false);
     }
 
     public function test_the_capsa_approving_removes_the_expert(): void

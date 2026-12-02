@@ -59,7 +59,6 @@ class TableExportTest extends TestCase
             'capsa.activitylog' => ['Activity Log'],
             // Progress is a column of the Teams table now, not a second table.
             'capsa.team_management' => ['Teams'],
-            'capsa.financial' => ['Receipts'],
             'admin.students' => ['Student Accounts'],
         ];
 
@@ -72,6 +71,21 @@ class TableExportTest extends TestCase
                 $this->assertStringContainsString('data-export="'.$title.'"', $html, $route.' should offer '.$title);
             }
         }
+    }
+
+    /**
+     * Financial Records draws its own table with its own Export. That Export
+     * shows the PDF first too, through the same preview (txPreview).
+     */
+    public function test_financial_records_export_shows_the_pdf_first(): void
+    {
+        $html = $this->actingAs($this->everyHat(), 'expert')->get(route('capsa.financial'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('id="ct-export"', $html);
+        $this->assertStringContainsString('window.txPreview', $html, 'the preview is on the page');
+
+        $script = file_get_contents(resource_path('js/financial/capsa.js'));
+        $this->assertMatchesRegularExpression("/\\$\\('#ct-export'\\)\\.addEventListener\\('click', \\(\\) => \\{.*?window\\.txPreview\\('Financial Records'/s", $script);
     }
 
     public function test_the_expert_pages_carry_the_buttons_too(): void
