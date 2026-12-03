@@ -103,6 +103,11 @@
       <button class="btn btn-ghost-nav" id="embed-btn" onclick="updateEmbeddings(this)">
         <span>Update embeddings{{ $missingEmbeddings ? ' ('.$missingEmbeddings.')' : '' }}</span>
       </button>
+      {{-- Many at once, from an Excel or CSV list (Admin\ArchiveListController). --}}
+      <button class="btn btn-ghost-nav" id="archive-list-btn" type="button">
+        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>
+        <span>Upload List</span>
+      </button>
       <button class="btn btn-ghost-nav" id="topbar-action" onclick="showAddArchive()">
         <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
         <span id="action-label">Add Capstone</span>
@@ -286,6 +291,118 @@
   </div>
 </div>
 @include('capsa.partials.skeleton-toggle')
+
+@unless ($viewOnly)
+{{-- Upload List: many archived capstones from one Excel or CSV. It checks the
+     list first and shows what it would add and skip; only then does it add.
+     It only adds - a title already in the archive is skipped, never changed. --}}
+<dialog id="archive-list-dialog" aria-labelledby="archive-list-title" style="border:0;border-radius:14px;padding:22px;width:min(760px,calc(100vw - 32px));max-height:calc(100dvh - 40px);box-shadow:0 24px 60px rgba(0,0,0,.28)">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:6px">
+    <div><div id="archive-list-title" style="font-size:16px;font-weight:700;color:var(--text)">Upload a list of archived capstones</div>
+      <div style="font-size:12.5px;color:var(--text3);margin-top:2px">Excel (.xlsx) or CSV with Title, Proponents, School Year, Program and Abstract. Up to {{ \App\Http\Controllers\Admin\ArchiveListController::MAX_ROWS }} at a time.</div></div>
+    <button type="button" aria-label="Close" data-al-close style="background:none;border:0;font-size:20px;line-height:1;cursor:pointer;color:var(--text3)">&times;</button>
+  </div>
+  <p style="font-size:12.5px;color:var(--text2);margin:6px 0 12px">
+    Titles already in the archive are skipped, and nothing in it is changed. Each one added is read by the duplication checker once its embedding is made.
+    <a href="{{ route('api.admin.archive.lists.template') }}" style="color:var(--accent3,#9a7b14);font-weight:600">Download the template</a>
+  </p>
+  <label class="label" for="archive-list-file">List</label>
+  <input class="input" type="file" id="archive-list-file" accept=".xlsx,.xls,.csv">
+  <div id="archive-list-error" role="alert" hidden style="font-size:12.5px;color:var(--red);margin-top:10px"></div>
+  <div id="archive-list-result" hidden style="margin-top:14px">
+    <div id="archive-list-summary" style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:8px"></div>
+    <div style="max-height:min(46vh,380px);max-height:min(46dvh,380px);overflow:auto;border:1px solid var(--border);border-radius:10px">
+      <table style="width:100%;border-collapse:collapse;font-size:12.5px">
+        <thead><tr style="position:sticky;top:0;background:#18191f;color:#fff;text-align:left">
+          <th style="padding:7px 10px">Row</th><th style="padding:7px 10px">Title</th><th style="padding:7px 10px">S.Y.</th><th style="padding:7px 10px">Program</th><th style="padding:7px 10px">Result</th>
+        </tr></thead>
+        <tbody id="archive-list-rows"></tbody>
+      </table>
+    </div>
+  </div>
+  <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px">
+    <button type="button" class="btn" data-al-close>Cancel</button>
+    <button type="button" class="btn btn-primary" id="archive-list-go" disabled>Check list</button>
+  </div>
+</dialog>
+<script nonce="{{ Vite::cspNonce() }}">
+(function () {
+  var dlg = document.getElementById('archive-list-dialog');
+  var file = document.getElementById('archive-list-file');
+  var go = document.getElementById('archive-list-go');
+  var err = document.getElementById('archive-list-error');
+  var result = document.getElementById('archive-list-result');
+  var checked = null; // the file the shown result belongs to
+  var url = @json(route('api.admin.archive.lists.store'));
+
+  function reset() {
+    checked = null; err.hidden = true; result.hidden = true;
+    go.textContent = 'Check list'; go.disabled = !file.files.length;
+  }
+  function fail(message) { err.textContent = message; err.hidden = false; }
+  function cell(text, style) {
+    var td = document.createElement('td');
+    td.style.cssText = 'padding:6px 10px;border-top:1px solid var(--border);vertical-align:top;' + (style || '');
+    td.textContent = text;
+    return td;
+  }
+  function send(dryRun) {
+    var body = new FormData();
+    body.append('file', file.files[0]);
+    if (dryRun) { body.append('dry_run', '1'); }
+    return fetch(url, { method: 'POST', body: body, headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content, 'Accept': 'application/json' } })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (b) { return { ok: r.ok, body: b }; }); })
+      .then(function (res) {
+        if (!res.ok) {
+          var first = res.body.errors ? Object.values(res.body.errors)[0][0] : null;
+          throw new Error(first || res.body.message || 'Could not read the list.');
+        }
+        return res.body;
+      });
+  }
+  function show(data) {
+    var rows = document.getElementById('archive-list-rows');
+    rows.textContent = '';
+    data.rows.forEach(function (r) {
+      var tr = document.createElement('tr');
+      tr.appendChild(cell(String(r.row), 'color:var(--text3)'));
+      tr.appendChild(cell(r.title || '—', 'font-weight:600;color:var(--text)'));
+      tr.appendChild(cell(r.school_year || '—', 'white-space:nowrap'));
+      tr.appendChild(cell(r.program || '—', 'white-space:nowrap'));
+      tr.appendChild(cell(r.action === 'add' ? 'Will be added' : 'Skipped: ' + r.reason,
+        r.action === 'add' ? 'color:#1e7a3c;font-weight:600' : 'color:var(--red)'));
+      rows.appendChild(tr);
+    });
+    document.getElementById('archive-list-summary').textContent =
+      data.add + (data.add === 1 ? ' capstone' : ' capstones') + ' will be added' + (data.skip ? ', ' + data.skip + ' skipped' : '') + '.';
+    result.hidden = false;
+    checked = file.files[0];
+    go.textContent = data.add ? 'Add ' + data.add + (data.add === 1 ? ' capstone' : ' capstones') : 'Nothing to add';
+    go.disabled = !data.add;
+  }
+
+  document.getElementById('archive-list-btn').addEventListener('click', function () { file.value = ''; reset(); dlg.showModal(); });
+  dlg.querySelectorAll('[data-al-close]').forEach(function (b) { b.addEventListener('click', function () { dlg.close(); }); });
+  file.addEventListener('change', reset);
+  go.addEventListener('click', function () {
+    if (!file.files.length) { return; }
+    var adding = checked === file.files[0];
+    var label = go.textContent;
+    go.disabled = true; err.hidden = true;
+    go.textContent = adding ? 'Adding...' : 'Checking...';
+    send(!adding).then(function (data) {
+      if (!adding) { show(data); return; }
+      dlg.close();
+      if (window.ctToast) { window.ctToast(data.message, 'success'); }
+      setTimeout(function () { location.reload(); }, 700);
+    }).catch(function (e) {
+      fail(e.message);
+      go.textContent = label; go.disabled = false;
+    });
+  });
+})();
+</script>
+@endunless
 
 {{-- A capstone's kinds of project, set after it is in the archive. --}}
 <dialog id="tag-dialog" aria-labelledby="tag-dialog-title" style="border:0;border-radius:14px;padding:22px;width:min(520px,calc(100vw - 32px));box-shadow:0 24px 60px rgba(0,0,0,.28)">
