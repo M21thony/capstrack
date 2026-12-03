@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AnnouncementController;
 use App\Http\Controllers\Admin\ArchiveController;
+use App\Http\Controllers\Admin\ArchiveListController;
 use App\Http\Controllers\AdminPanelAssignmentController;
 use App\Http\Controllers\Api\ActivityLogController;
 use App\Http\Controllers\Api\AdminExpertController;
@@ -108,6 +109,9 @@ Route::middleware(['web', 'expert.auth'])
 
             Route::post('/archive', [ArchiveController::class, 'store'])->name('api.admin.archive.store');
             Route::post('/archive/embeddings', [ArchiveController::class, 'embedMissing'])->name('api.admin.archive.embeddings');
+            // Many capstones from one Excel or CSV list; with dry_run, only what it would add.
+            Route::get('/archive/lists/template', [ArchiveListController::class, 'template'])->name('api.admin.archive.lists.template');
+            Route::post('/archive/lists', [ArchiveListController::class, 'store'])->name('api.admin.archive.lists.store');
             Route::put('/archive/{archive}', [ArchiveController::class, 'update'])->name('api.admin.archive.update');
             Route::patch('/archive/{archive}/tags', [ArchiveController::class, 'updateTags'])->name('api.admin.archive.tags.update');
             // Publish or decline a manuscript a team handed in itself.
