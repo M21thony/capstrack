@@ -140,6 +140,39 @@ class ArchiveListUploadTest extends TestCase
         $this->assertSame(0, ArchivedDocument::count());
     }
 
+    /**
+     * Copying one archive into another: Download List on one, Upload List on
+     * the other. Only what the other is missing is added; what it already has
+     * stays as it is there.
+     */
+    public function test_download_list_then_upload_list_adds_only_what_the_other_archive_is_missing(): void
+    {
+        ArchivedDocument::create(['title' => 'Clinic Queue System', 'authors' => 'Cruz, A.', 'abstract' => 'Queues patients.', 'academic_year' => 2023, 'program' => 'BSIT', 'file_path' => '']);
+        ArchivedDocument::create(['title' => '=Formula Looking Title', 'abstract' => 'Stays text.', 'academic_year' => 2024, 'program' => 'BSCS', 'file_path' => '']);
+        ArchivedDocument::create(['title' => 'Waiting Entry', 'academic_year' => 2025, 'program' => 'BSIT', 'file_path' => '', 'submission_status' => ArchivedDocument::PENDING]);
+
+        $download = $this->get(route('api.admin.archive.lists.index'))->assertOk();
+        $this->assertStringStartsWith('attachment; filename="Archived Capstones ', $download->headers->get('Content-Disposition'));
+        $sheet = IOFactory::load($download->getFile()->getPathname())->getActiveSheet()->toArray();
+
+        $this->assertSame(self::HEADINGS, $sheet[0]);
+        $this->assertSame(['=Formula Looking Title', null, '2024-2025', 'BSCS', 'Stays text.'], $sheet[1], 'newest first, written as text; a blank cell reads back empty');
+        $this->assertSame(['Clinic Queue System', 'Cruz, A.', '2023-2024', 'BSIT', 'Queues patients.'], $sheet[2]);
+        $this->assertCount(3, $sheet, 'an entry still waiting for the CaPSA/TSA is not in the archive yet');
+
+        // The other copy: it has the clinic study, with its own abstract, and not the other one.
+        $copy = tempnam(sys_get_temp_dir(), 'copy').'.xlsx';
+        copy($download->getFile()->getPathname(), $copy);
+        ArchivedDocument::where('title', '=Formula Looking Title')->delete();
+        ArchivedDocument::where('title', 'Clinic Queue System')->update(['abstract' => 'Their own abstract.']);
+
+        $this->upload(new UploadedFile($copy, 'archive.xlsx', null, null, true))->assertOk()->assertJson(['added' => 1, 'skipped' => 1]);
+
+        $this->assertSame('Stays text.', ArchivedDocument::where('title', '=Formula Looking Title')->value('abstract'));
+        $this->assertSame('Their own abstract.', ArchivedDocument::where('title', 'Clinic Queue System')->value('abstract'), 'what it had is kept');
+        $this->assertSame(1, ArchivedDocument::where('title', 'Clinic Queue System')->count());
+    }
+
     public function test_the_template_downloads_with_the_columns_it_reads(): void
     {
         $res = $this->get(route('api.admin.archive.lists.template'))->assertOk()->assertDownload('Archived Capstones Template.xlsx');
@@ -153,6 +186,8 @@ class ArchiveListUploadTest extends TestCase
         $this->get(route('capsa.archive'))->assertOk()
             ->assertSee('id="archive-list-btn"', false)
             ->assertSee('Upload List')
+            ->assertSee('Download List')
+            ->assertSee(route('api.admin.archive.lists.index'), false)
             ->assertSee(route('api.admin.archive.lists.template'), false);
 
         $expert = CapstoneExpert::factory()->create(['approved_status' => true]);

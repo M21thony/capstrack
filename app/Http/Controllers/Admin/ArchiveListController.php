@@ -11,13 +11,16 @@ use App\Support\SpreadsheetFile;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * Many archived capstones at once, from one Excel or CSV list, on Archived
- * Capstones. "Add Capstone" stays for one at a time.
+ * Capstones. "Add Capstone" stays for one at a time. Download List writes the
+ * whole archive in the same columns, so one copy of CapsTrack's archive can
+ * be added to another's without touching what that one already has.
  *
  * The list only adds. Nothing already in the archive is changed or removed:
  * a title that is already there is skipped and said so. Each one added gets
@@ -83,19 +86,63 @@ class ArchiveListController extends Controller
         ]);
     }
 
+    /**
+     * The whole archive as a list, in the same columns Upload List reads.
+     *
+     * The way to copy the archive from one copy of CapsTrack to another -
+     * a laptop to the live server - without touching the data already on the
+     * other side: download it here, upload it there. Upload List only adds,
+     * and skips every title the other archive already has.
+     */
+    public function index(): BinaryFileResponse
+    {
+        $rows = ArchivedDocument::published()
+            ->orderByDesc('academic_year')
+            ->orderBy('title')
+            ->get(['title', 'authors', 'academic_year', 'program', 'abstract'])
+            ->map(fn (ArchivedDocument $a) => [
+                $a->title,
+                (string) $a->authors,
+                $a->academic_year ? $a->academic_year.'-'.((int) $a->academic_year + 1) : '',
+                (string) $a->program,
+                (string) $a->abstract,
+            ])->all();
+
+        $path = $this->workbook($rows);
+
+        return response()->download($path, 'Archived Capstones '.now()->format('Y-m-d').'.xlsx')->deleteFileAfterSend();
+    }
+
     /** The list as it should be filled in, with two examples. */
     public function template(): BinaryFileResponse
+    {
+        $path = $this->workbook([
+            ['Clinic Queue Management System for CSPC', 'Dela Cruz, J., Santos, M., Reyes, A.', '2024-2025', 'BSIT', 'This study developed a web-based queue system for the campus clinic.'],
+            // Proponents and Abstract may be left blank; the abstract is what the duplication checker reads besides the title.
+            ['Library Seat Reservation App', '', '2023-2024', 'BSCS', ''],
+        ]);
+
+        return response()->download($path, 'Archived Capstones Template.xlsx')->deleteFileAfterSend();
+    }
+
+    /**
+     * A workbook in the columns Upload List reads, saved to a temporary file.
+     *
+     * @param  list<list<string>>  $rows
+     */
+    private function workbook(array $rows): string
     {
         $book = new Spreadsheet;
         $sheet = $book->getActiveSheet();
         $sheet->setTitle('Archived Capstones');
 
         $sheet->fromArray([self::TEMPLATE_HEADINGS], null, 'A1');
-        $sheet->fromArray([
-            ['Clinic Queue Management System for CSPC', 'Dela Cruz, J., Santos, M., Reyes, A.', '2024-2025', 'BSIT', 'This study developed a web-based queue system for the campus clinic.'],
-            // Proponents and Abstract may be left blank; the abstract is what the duplication checker reads besides the title.
-            ['Library Seat Reservation App', '', '2023-2024', 'BSCS', ''],
-        ], null, 'A2');
+        // Written as text, so a title like "=Smart..." stays a title and not a formula.
+        foreach ($rows as $r => $row) {
+            foreach ($row as $c => $value) {
+                $sheet->setCellValueExplicit([$c + 1, $r + 2], (string) $value, DataType::TYPE_STRING);
+            }
+        }
 
         $sheet->getStyle('A1:E1')->getFont()->setBold(true);
         foreach (['A' => 45, 'B' => 35, 'C' => 14, 'D' => 10, 'E' => 70] as $column => $width) {
@@ -105,7 +152,7 @@ class ArchiveListController extends Controller
         $path = tempnam(sys_get_temp_dir(), 'archive').'.xlsx';
         (new Xlsx($book))->save($path);
 
-        return response()->download($path, 'Archived Capstones Template.xlsx')->deleteFileAfterSend();
+        return $path;
     }
 
     /**

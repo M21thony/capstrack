@@ -103,6 +103,11 @@
       <button class="btn btn-ghost-nav" id="embed-btn" onclick="updateEmbeddings(this)">
         <span>Update embeddings{{ $missingEmbeddings ? ' ('.$missingEmbeddings.')' : '' }}</span>
       </button>
+      {{-- The whole archive in the Upload List columns, to add to another copy of CapsTrack. --}}
+      <a class="btn btn-ghost-nav" id="archive-download-list" href="{{ route('api.admin.archive.lists.index') }}" download>
+        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+        <span>Download List</span>
+      </a>
       {{-- Many at once, from an Excel or CSV list (Admin\ArchiveListController). --}}
       <button class="btn btn-ghost-nav" id="archive-list-btn" type="button">
         <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>

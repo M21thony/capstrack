@@ -110,6 +110,7 @@ Route::middleware(['web', 'expert.auth'])
             Route::post('/archive', [ArchiveController::class, 'store'])->name('api.admin.archive.store');
             Route::post('/archive/embeddings', [ArchiveController::class, 'embedMissing'])->name('api.admin.archive.embeddings');
             // Many capstones from one Excel or CSV list; with dry_run, only what it would add.
+            Route::get('/archive/lists', [ArchiveListController::class, 'index'])->name('api.admin.archive.lists.index');
             Route::get('/archive/lists/template', [ArchiveListController::class, 'template'])->name('api.admin.archive.lists.template');
             Route::post('/archive/lists', [ArchiveListController::class, 'store'])->name('api.admin.archive.lists.store');
             Route::put('/archive/{archive}', [ArchiveController::class, 'update'])->name('api.admin.archive.update');
